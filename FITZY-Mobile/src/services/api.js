@@ -8,7 +8,14 @@ export const tokenStore = {
   clear: () => SecureStore.deleteItemAsync('fitzy.jwt')
 };
 
-const api = axios.create({ baseURL, timeout: 15000, headers: { 'Content-Type': 'application/json' } });
+const api = axios.create({
+  baseURL,
+  timeout: 15000,
+  headers: {
+    'Content-Type': 'application/json',
+    'ngrok-skip-browser-warning': '1'
+  }
+});
 api.interceptors.request.use(async config => {
   if (!config.skipAuth) {
     const token = await tokenStore.get();
