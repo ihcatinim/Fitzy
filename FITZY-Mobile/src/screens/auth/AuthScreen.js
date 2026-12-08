@@ -79,16 +79,14 @@ export default function AuthScreen({ navigation }) {
     if (isRegister && password !== confirmation) return setValidationError('Mật khẩu xác nhận chưa khớp.');
 
     const actionCreator = isRegister ? signUp : signIn;
-    const result = await dispatch(
+    await dispatch(
       actionCreator(
         isRegister
           ? { name: name.trim(), email: normalizedEmail, password }
           : { email: normalizedEmail, password }
       )
     );
-    if (actionCreator.fulfilled.match(result) && result.payload?.role !== 'admin') {
-      navigation.goBack();
-    }
+    // AppNavigator switches to the authenticated stack when Redux receives the session.
   };
 
   const displayError = validationError || error;

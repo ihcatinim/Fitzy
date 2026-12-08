@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const postSchema = new mongoose.Schema({
+    type: { type: String, enum: ['article', 'announcement'], default: 'article', index: true },
     title: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true },
     excerpt: { type: String, default: '' },

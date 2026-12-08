@@ -66,7 +66,7 @@ export default function OrderDetailScreen({ route, navigation }) {
 
   async function handleCancel() {
     setCancelBusy(true);
-    const result = await dispatch(cancelOrder(order._id));
+    const result = await dispatch(cancelOrder({ id: order._id, ownerId: userId }));
     setCancelBusy(false);
     if (cancelOrder.fulfilled.match(result)) setOrder(result.payload);
     else Alert.alert('Không thể hủy đơn', result.error?.message || 'Vui lòng thử lại.');
@@ -181,6 +181,6 @@ export default function OrderDetailScreen({ route, navigation }) {
 
     {canCancel ? <Button title="Hủy đơn hàng" variant="light" loading={cancelBusy} onPress={() => Alert.alert('Hủy đơn hàng?', order.paymentStatus === 'refunded' ? 'Khoản thanh toán đã được hoàn. Hủy đơn sẽ hoàn lại tồn kho.' : 'Tồn kho sẽ được hoàn lại sau khi hủy.', [{ text: 'Giữ đơn', style: 'cancel' }, { text: 'Hủy đơn', style: 'destructive', onPress: handleCancel }])} /> : null}
     <Button title="Mua lại sản phẩm trong đơn" variant="light" loading={buyAgainBusy} onPress={handleBuyAgain} />
-    {order.status === 'completed' ? <View style={{ gap: 8 }}><Text style={{ color: theme.colors.ink, fontWeight: '800' }}>Đánh giá sản phẩm</Text>{order.items.map((item, index) => <Pressable key={`${item.product}-${index}`} onPress={() => navigation.navigate('Review', { orderId: order._id, productId: item.product, productName: item.name })} style={{ padding: 13, borderRadius: 12, backgroundColor: '#fff' }}><Text style={{ color: theme.colors.accent, fontWeight: '700' }}>Viết đánh giá · {item.name} →</Text></Pressable>)}</View> : null}
+    {order.status === 'completed' ? <View style={{ gap: 8 }}><Text style={{ color: theme.colors.ink, fontWeight: '800' }}>Đánh giá sản phẩm</Text>{order.items.map((item, index) => <Pressable key={`${item.product}-${index}`} onPress={() => navigation.navigate('Review', { orderId: order._id, productId: item.product, productName: item.name })} style={{ padding: 13, borderRadius: 12, backgroundColor: '#fff' }}><Text style={{ color: theme.colors.accent, fontWeight: '700' }}>Viết hoặc sửa đánh giá · {item.name} →</Text></Pressable>)}</View> : null}
   </Page>;
 }

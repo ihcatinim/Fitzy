@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { AppState, Image, Pressable, RefreshControl, Text, View } from 'react-native';
+import { AppState, Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchOrders } from '../../store/slices/orderSlice';
@@ -18,7 +18,7 @@ export default function OrdersScreen({ navigation }) {
   const user = useSelector(state => state.auth.user);
   const { items, status, error } = useSelector(state => state.orders);
   const [statusFilter, setStatusFilter] = useState('');
-  const load = useCallback(() => { if (user) dispatch(fetchOrders()); }, [dispatch, user?._id]);
+  const load = useCallback(() => { if (user) dispatch(fetchOrders(user._id)); }, [dispatch, user?._id]);
   const visibleOrders = useMemo(() => statusFilter ? items.filter(order => order.status === statusFilter) : items, [items, statusFilter]);
   useFocusEffect(useCallback(() => {
     load();
@@ -36,11 +36,11 @@ export default function OrdersScreen({ navigation }) {
     {status === 'loading' && !items.length ? <StateMessage title="Đang tải đơn hàng" loading /> : null}
     {error && !items.length ? <StateMessage title="Không thể tải đơn hàng" message={error} action="Thử lại" onAction={load} /> : null}
     {error && items.length > 0 ? <View style={{ padding: 12, borderRadius: 12, backgroundColor: '#fae9e7', gap: 8 }}><Text style={{ color: theme.colors.danger }}>Không thể làm mới danh sách: {error}</Text><Pressable accessibilityRole="button" onPress={load}><Text style={{ color: theme.colors.ink, fontWeight: '700' }}>Thử lại</Text></Pressable></View> : null}
-    <View accessibilityRole="summary" style={{ gap: 9 }}>
-      <Text style={{ color: theme.colors.ink, fontWeight: '700' }}>Lọc theo trạng thái</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {orderStatuses.map(([value, label]) => <Pressable key={value || 'all'} accessibilityRole="button" accessibilityState={{ selected: statusFilter === value }} onPress={() => setStatusFilter(value)} style={{ borderRadius: 99, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: statusFilter === value ? theme.colors.ink : '#fff', borderWidth: 1, borderColor: statusFilter === value ? theme.colors.ink : theme.colors.line }}><Text style={{ color: statusFilter === value ? '#fff' : theme.colors.ink, fontSize: 11, fontWeight: '700' }}>{label}</Text></Pressable>)}
-      </View>
+    <View accessibilityRole="summary" style={{ gap: 6 }}>
+      <Text style={{ color: theme.colors.muted, fontSize: 11, fontWeight: '700' }}>Lọc trạng thái</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7, paddingRight: 4 }}>
+        {orderStatuses.map(([value, label]) => <Pressable key={value || 'all'} accessibilityRole="button" accessibilityState={{ selected: statusFilter === value }} onPress={() => setStatusFilter(value)} style={{ borderRadius: 99, paddingHorizontal: 11, paddingVertical: 6, backgroundColor: statusFilter === value ? theme.colors.ink : '#fff', borderWidth: 1, borderColor: statusFilter === value ? theme.colors.ink : theme.colors.line }}><Text style={{ color: statusFilter === value ? '#fff' : theme.colors.ink, fontSize: 10, fontWeight: '700' }}>{label}</Text></Pressable>)}
+      </ScrollView>
     </View>
     {visibleOrders.map(order => {
       const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);

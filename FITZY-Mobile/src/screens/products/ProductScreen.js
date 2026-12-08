@@ -79,7 +79,7 @@ export default function ProductScreen({ route, navigation }) {
 
   useEffect(() => {
     dispatch(fetchProduct(route.params.id));
-    if (user) dispatch(fetchFavorites());
+    if (user) dispatch(fetchFavorites(user._id));
   }, [dispatch, route.params.id, user?._id]);
 
   const product = result?.product;
@@ -136,7 +136,7 @@ export default function ProductScreen({ route, navigation }) {
 
   const toggleFavorite = () => {
     if (!user) return navigation.navigate('Auth');
-    dispatch(favorite ? removeFavorite(product._id) : addFavorite(product._id));
+    dispatch(favorite ? removeFavorite({ productId: product._id, ownerId: user._id }) : addFavorite({ productId: product._id, ownerId: user._id }));
   };
 
 
@@ -312,9 +312,18 @@ export default function ProductScreen({ route, navigation }) {
                       </Text>
                       {renderStars(review.rating, 5, 12)}
                     </View>
-                    <Text style={styles.reviewTime}>
-                      {formatRelativeTime(review.createdAt)}
-                    </Text>
+                    <View style={{ alignItems: 'flex-end', gap: 5 }}>
+                      <Text style={styles.reviewTime}>{formatRelativeTime(review.createdAt)}</Text>
+                      {user && (review.user?._id === user._id || review.user === user._id) ? (
+                        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Review', {
+                          orderId: typeof review.order === 'object' ? review.order?._id : review.order,
+                          productId: product._id,
+                          productName: product.name
+                        })}>
+                          <Text style={{ color: theme.colors.accent, fontSize: 12, fontWeight: '700' }}>Sửa đánh giá</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
                   </View>
 
                   {review.comment ? (

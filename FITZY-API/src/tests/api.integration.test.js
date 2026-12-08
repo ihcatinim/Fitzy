@@ -110,6 +110,23 @@ test('customers cannot access admin endpoints', async () => {
   assert.equal(denied.status, 403);
 });
 
+test('favorite records are isolated by account', async () => {
+  const other = await request(app).post('/api/auth/register').send({ name: 'Other Favorite Buyer', email: 'other-favorites@test.fitzy', password: 'secure-pass-789' });
+  assert.equal(other.status, 201);
+  const otherToken = other.body.data.token;
+  const added = await request(app).post(`/api/favorites/${product.id}`).set('Authorization', `Bearer ${customerToken}`);
+  assert.equal(added.status, 201);
+
+  const ownerFavorites = await request(app).get('/api/favorites').set('Authorization', `Bearer ${customerToken}`);
+  const otherFavorites = await request(app).get('/api/favorites').set('Authorization', `Bearer ${otherToken}`);
+  assert.equal(ownerFavorites.body.data.items.some(item => item.product?._id === product.id), true);
+  assert.equal(otherFavorites.body.data.items.some(item => item.product?._id === product.id), false);
+
+  await request(app).delete(`/api/favorites/${product.id}`).set('Authorization', `Bearer ${otherToken}`);
+  const ownerAfterOtherDelete = await request(app).get('/api/favorites').set('Authorization', `Bearer ${customerToken}`);
+  assert.equal(ownerAfterOtherDelete.body.data.items.some(item => item.product?._id === product.id), true);
+});
+
 test('promotions are calculated on server and order creation reserves inventory', async () => {
   const check = await request(app).post('/api/promotions/check').set('Authorization', `Bearer ${customerToken}`).send({ code: 'SAVE10', items: [{ productId: product.id, variantId: variant.id, quantity: 1 }] });
   assert.equal(check.status, 200);

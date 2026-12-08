@@ -35,4 +35,16 @@ const detail = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { product, reviews } });
 });
 
-module.exports = { list, detail };
+const recentReviews = asyncHandler(async (req, res) => {
+  const activeCategories = await Category.activeIds();
+  const activeProducts = await Product.distinct('_id', { status: 'active', category: { $in: activeCategories } });
+  const reviews = await Review.find({ status: 'visible', product: { $in: activeProducts } })
+    .sort({ createdAt: -1 })
+    .limit(30)
+    .populate({ path: 'user', select: 'name' })
+    .populate({ path: 'product', select: 'name slug images status category', match: { status: 'active', category: { $in: activeCategories } } });
+  const items = reviews.filter(review => review.product).slice(0, 8);
+  res.json({ success: true, data: { items } });
+});
+
+module.exports = { list, detail, recentReviews };

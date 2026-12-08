@@ -1,8 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import api from '../../services/api';
 import { firebaseErrorMessage, registerWithFirebase, signInWithFirebase, signOutFromFirebase } from '../../services/firebaseAuthService';
-import { resetOrders } from './orderSlice';
-import { resetFavorites } from './favoriteSlice';
 
 export const signIn = createAsyncThunk('auth/signIn', async (credentials, { rejectWithValue }) => {
   try { return await signInWithFirebase(credentials); }
@@ -19,11 +17,9 @@ export const updateProfile = createAsyncThunk('auth/updateProfile', async (value
   catch (error) { return rejectWithValue(firebaseErrorMessage(error)); }
 });
 
-export const signOut = createAsyncThunk('auth/signOut', async (_, { dispatch, rejectWithValue }) => {
+export const signOut = createAsyncThunk('auth/signOut', async (_, { rejectWithValue }) => {
   try {
     await signOutFromFirebase();
-    dispatch(resetOrders());
-    dispatch(resetFavorites());
     return null;
   }
   catch (error) { return rejectWithValue(firebaseErrorMessage(error)); }

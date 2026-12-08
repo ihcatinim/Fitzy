@@ -147,7 +147,27 @@ function ShopTabs() {
 }
 
 export default function AppNavigator() {
+  const isAuthenticated = useSelector(state => Boolean(state.auth.user));
   const isAdmin = useSelector(state => state.auth.user?.role === 'admin');
+  if (!isAuthenticated)
+    return (
+      <Stack.Navigator
+        screenOptions={{
+          headerStyle: { backgroundColor: theme.colors.paper },
+          headerShadowVisible: false,
+          headerTintColor: theme.colors.ink,
+          headerTitleStyle: { fontWeight: '700' },
+          contentStyle: { backgroundColor: theme.colors.paper },
+        }}
+      >
+        <Stack.Screen
+          name="Auth"
+          component={AuthScreen}
+          options={{ title: 'Tài khoản FITZY', headerBackVisible: false }}
+        />
+      </Stack.Navigator>
+    );
+
   if (isAdmin)
     return (
       <Stack.Navigator

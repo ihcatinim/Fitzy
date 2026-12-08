@@ -15,7 +15,7 @@ const { AppError, asyncHandler, pageResult } = require('../utils/errors');
 const definitions = {
   categories: { Model: Category, fields: ['name', 'description', 'image', 'status'], uniqueSlug: true },
   products: { Model: Product, fields: ['name', 'description', 'category', 'images', 'price', 'compareAtPrice', 'variants', 'status', 'featured', 'tags', 'salesCount'], uniqueSlug: true },
-  posts: { Model: Post, fields: ['title', 'excerpt', 'content', 'image', 'badge', 'category', 'readTime', 'author', 'tags', 'isEditorialPick', 'spotlightImages', 'relatedProducts', 'status', 'publishedAt'], slugField: 'title', uniqueSlug: true },
+  posts: { Model: Post, fields: ['type', 'title', 'excerpt', 'content', 'image', 'badge', 'category', 'readTime', 'author', 'tags', 'isEditorialPick', 'spotlightImages', 'relatedProducts', 'status', 'publishedAt'], slugField: 'title', uniqueSlug: true },
   promotions: { Model: Promotion, fields: ['code', 'discountType', 'discountValue', 'minimumOrder', 'maximumDiscount', 'startsAt', 'endsAt', 'usageLimit', 'active'] }
 };
 
@@ -27,6 +27,8 @@ function adminList(kind) {
   return asyncHandler(async (req, res) => {
     const page = Math.max(1, Number(req.query.page) || 1); const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20)); const filter = {};
     if (req.query.status) filter.status = req.query.status;
+    if (kind === 'posts' && req.query.type) filter.type = req.query.type;
+    if (kind === 'promotions' && req.query.active !== undefined) filter.active = req.query.active === 'true';
     if (req.query.q) {
       const key = kind === 'posts' ? 'title' : kind === 'promotions' ? 'code' : 'name';
       const pattern = { $regex: String(req.query.q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
@@ -747,13 +749,16 @@ const stats = asyncHandler(async (req, res) => {
   const range = req.query.range || 'month'; const start = new Date();
   if (range === 'day') start.setDate(start.getDate() - 29); else if (range === 'year') start.setFullYear(start.getFullYear() - 4, 0, 1); else start.setMonth(start.getMonth() - 11, 1);
   const onSale = { status: 'active', category: { $in: await Category.activeIds() } };
-  const [revenue, orders, customers, products, daily, topProducts] = await Promise.all([
+  const [revenue, orders, customers, products, daily, topProducts, salesProducts] = await Promise.all([
     Order.aggregate([{ $match: { status: 'completed', createdAt: { $gte: start } } }, { $group: { _id: null, total: { $sum: '$total' } } }]),
     Order.countDocuments({ createdAt: { $gte: start } }), User.countDocuments({ role: 'customer' }), Product.countDocuments(onSale),
     Order.aggregate([{ $match: { status: 'completed', createdAt: { $gte: start } } }, { $group: { _id: { $dateToString: { format: range === 'day' ? '%Y-%m-%d' : range === 'year' ? '%Y' : '%Y-%m', date: '$createdAt' } }, revenue: { $sum: '$total' }, orders: { $sum: 1 } } }, { $sort: { _id: 1 } }]),
-    Product.find(onSale).sort({ salesCount: -1 }).limit(5).select('name price salesCount images')
+    Product.find(onSale).sort({ salesCount: -1 }).limit(5).select('name price salesCount images'),
+    Product.find({ salesCount: { $gt: 0 } }).select('name images salesCount').sort({ salesCount: -1, name: 1 })
   ]);
-  res.json({ success: true, data: { revenue: revenue[0]?.total || 0, orderCount: orders, customerCount: customers, productCount: products, chart: daily, topProducts } });
+  const soldProducts = salesProducts.map(product => ({ productId: product._id, name: product.name, image: product.images?.[0] || '', quantity: product.salesCount }));
+  const soldProductCount = soldProducts.reduce((total, product) => total + product.quantity, 0);
+  res.json({ success: true, data: { revenue: revenue[0]?.total || 0, orderCount: orders, customerCount: customers, productCount: products, soldProductCount, soldProducts, chart: daily, topProducts } });
 });
 
 module.exports = { definitions, adminList, adminCreate, adminUpdate, adminDelete, productActivity, publicCategories, publicPosts, publicPostDetail, favoritesList, favoriteAdd, favoriteRemove, createReview, ownReviewUpdate, ownReviewDelete, adminReviews, moderateReview, replyReview, customers, customerDetail, blockCustomer, adminOrders, exportOrdersExcel, changeAdminOrderStatus, stats };

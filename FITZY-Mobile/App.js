@@ -6,7 +6,6 @@ import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import { store } from './src/store';
 import { firebaseSessionFailed, firebaseSessionLoading, firebaseSessionResolved } from './src/store/slices/authSlice';
-import { hydrateCart } from './src/store/slices/cartSlice';
 import AppNavigator from './src/navigation/AppNavigator';
 import { theme } from './src/constants/theme';
 import { firebaseAuth, firebaseAuthConfigError, firebaseAuthInitializationError } from './src/config/firebase';
@@ -14,10 +13,11 @@ import { firebaseErrorMessage, isFirebaseAuthOperationActive, syncFirebaseSessio
 import { tokenStore } from './src/services/api';
 
 function Bootstrap() {
-  const dispatch = useDispatch(); const hydrated = useSelector(state => state.auth.hydrated);
+  const dispatch = useDispatch(); const hydrated = useSelector(state => state.auth.hydrated && state.cart.hydrated);
+  const user = useSelector(state => state.auth.user);
+  const isAuthenticated = Boolean(user);
   const role = useSelector(state => state.auth.user?.role);
   useEffect(() => {
-    dispatch(hydrateCart());
     if (!firebaseAuth) {
       tokenStore.clear().catch(() => {}).finally(() => dispatch(firebaseSessionFailed(firebaseAuthInitializationError || firebaseAuthConfigError)));
       return undefined;
@@ -42,7 +42,8 @@ function Bootstrap() {
     return () => { active = false; unsubscribe(); };
   }, [dispatch]);
   if (!hydrated) return <View style={{ flex: 1, backgroundColor: theme.colors.paper, justifyContent: 'center', alignItems: 'center' }}><ActivityIndicator size="large" color={theme.colors.ink} /></View>;
-  return <NavigationContainer key={role === 'admin' ? 'admin-navigation' : 'store-navigation'} linking={{ prefixes: ['fitzy://'], config: { screens: { PaymentResult: 'payment-result' } } }} theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: theme.colors.paper, card: theme.colors.paper, text: theme.colors.ink, primary: theme.colors.ink } }}><StatusBar barStyle="dark-content" backgroundColor={theme.colors.paper} /><AppNavigator /></NavigationContainer>;
+  const navigationKey = !isAuthenticated ? 'signed-out-navigation' : `${role === 'admin' ? 'admin' : 'store'}-navigation-${user?._id || user?.id || user?.uid}`;
+  return <NavigationContainer key={navigationKey} linking={{ prefixes: ['fitzy://'], config: { screens: { PaymentResult: 'payment-result' } } }} theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: theme.colors.paper, card: theme.colors.paper, text: theme.colors.ink, primary: theme.colors.ink } }}><StatusBar barStyle="dark-content" backgroundColor={theme.colors.paper} /><AppNavigator /></NavigationContainer>;
 }
 
 export default function App() { return <Provider store={store}><Bootstrap /></Provider>; }

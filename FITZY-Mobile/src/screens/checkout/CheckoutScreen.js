@@ -134,13 +134,7 @@ export default function CheckoutScreen({ navigation }) {
     }
 
     try {
-      const result = await dispatch(placeOrder({
-        items: items.map(item => ({ productId: item.productId, variantId: item.variantId, quantity: item.quantity })),
-        promotionCode: promotion?.code,
-        paymentMethod,
-        shipping
-      }));
-
+      const result = await dispatch(placeOrder({ ownerId: user._id, values: { items: items.map(item => ({ productId: item.productId, variantId: item.variantId, quantity: item.quantity })), promotionCode: promotion?.code, paymentMethod, shipping } }));
       if (placeOrder.fulfilled.match(result)) {
         const order = result.payload.order;
         dispatch(clearCart());

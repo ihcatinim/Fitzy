@@ -35,9 +35,6 @@ cd /Users/macos/Fitzy
 npm run admin
 ```
 
-Tk Tk: minhhpn17@gmail.com
-Mật khẩu : FITZY-iQC64TYFR3lhGgQqrLCMeEZg
-
 Mở URL được in trong Terminal, thường là `http://localhost:5173`.
 
 ## 5. Tunnel ngrok (mobile hiện tại và VNPay callbacks)
@@ -46,10 +43,9 @@ Mở URL được in trong Terminal, thường là `http://localhost:5173`.
 ngrok http 4000
 ```
 
-Nhấn `Ctrl+C` trong từng Terminal để dừng dịch vụ.
-
 Số thẻ 9704198526191432198
 Tên chủ thẻ NGUYEN VAN A
 Ngày phát hành 07/15
 
-Bấm Tiếp tục/Xác thực, nhập OTP 123456, rồi xác nhận thanh toán.
+Tk Tk: minhhpn17@gmail.com
+Mật khẩu : FITZY-iQC64TYFR3lhGgQqrLCMeEZg

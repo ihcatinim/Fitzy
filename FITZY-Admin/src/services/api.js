@@ -1,7 +1,10 @@
 import axios from 'axios';
 
+const currentHost = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+const currentProtocol = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'https:' : 'http:';
+const defaultApiUrl = `${currentProtocol}//${currentHost}:4000/api`;
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4000/api',
+  baseURL: import.meta.env.VITE_API_URL || defaultApiUrl,
   timeout: 20000,
   headers: {
     'Content-Type': 'application/json',

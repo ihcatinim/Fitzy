@@ -48,6 +48,7 @@ router.patch('/users/me', auth.requireAuth, authController.updateMe);
 
 router.get('/categories', resources.publicCategories);
 router.get('/products', productController.list);
+router.get('/reviews/recent', productController.recentReviews);
 router.get('/products/:id', productController.detail);
 router.get('/posts', resources.publicPosts);
 router.get('/posts/:slug', resources.publicPostDetail);

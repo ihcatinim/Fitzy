@@ -25,9 +25,10 @@ const resourceConfig = {
   ] },
   categories: { singular: 'danh mục', path: '/admin/categories', columns: [{ key: 'name', label: 'Tên danh mục' }, { key: 'slug', label: 'Đường dẫn' }, { key: 'description', label: 'Mô tả' }, { key: 'productCount', label: 'Số sản phẩm' }, { key: 'status', label: 'Trạng thái', type: 'status' }, { key: 'createdAt', label: 'Ngày tạo', type: 'date' }], fields: [{ key: 'name', label: 'Tên danh mục', required: true }, { key: 'description', label: 'Mô tả', multiline: true }, { key: 'image', label: 'Ảnh URL' }, { key: 'status', label: 'Trạng thái', kind: 'select', options: [['active', 'Đang hoạt động'], ['hidden', 'Đã ẩn']] }] },
   posts: {
-    singular: 'bài viết',
+    singular: 'bài viết / thông báo',
     path: '/admin/posts',
     columns: [
+      { key: 'type', label: 'Loại nội dung', render: row => row.type === 'announcement' ? 'Thông báo' : 'Bài viết' },
       { key: 'image', label: 'Ảnh', render: row => row.image ? <img className="product-thumb" src={row.image} alt={row.title} /> : '—' },
       { key: 'title', label: 'Tiêu đề' },
       { key: 'category', label: 'Chuyên mục' },
@@ -41,6 +42,7 @@ const resourceConfig = {
       { key: 'publishedAt', label: 'Ngày đăng', type: 'date' }
     ],
     fields: [
+      { key: 'type', label: 'Loại nội dung', kind: 'select', default: 'article', options: [['article', 'Bài viết'], ['announcement', 'Thông báo trong ứng dụng']] },
       { key: 'title', label: 'Tiêu đề bài viết', required: true },
       { key: 'excerpt', label: 'Đoạn tóm tắt mở đầu', multiline: true },
       { key: 'content', label: 'Nội dung bài viết (Markdown)', multiline: true, required: true },
@@ -56,20 +58,20 @@ const resourceConfig = {
       { key: 'spotlightImages', label: 'Bộ 2 ảnh Spotlight Outfit', kind: 'spotlightImages' },
       { key: 'relatedProducts', label: 'Gắn thẻ sản phẩm vào bài viết (Shoppable Outfit)', kind: 'productTags' },
       { key: 'isEditorialPick', label: 'Đặt làm TIÊU ĐIỂM TUẦN NÀY (Thẻ lớn trên cùng)', kind: 'checkbox' },
-      { key: 'status', label: 'Trạng thái bài viết', kind: 'select', options: [['draft', 'Bản nháp'], ['published', 'Xuất bản']] }
+      { key: 'publishedAt', label: 'Lịch xuất bản', type: 'datetime-local' },
+      { key: 'status', label: 'Trạng thái bài viết', kind: 'select', default: 'draft', options: [['draft', 'Bản nháp'], ['published', 'Xuất bản']] }
     ]
   },
   promotions: {
-      singular: 'mã ưu đãi', path: '/admin/promotions',
+      singular: 'mã khuyến mãi', path: '/admin/promotions',
       columns: [{ key: 'code', label: 'Mã' },
                 { key: 'discountType', label: 'Loại giảm' },
                 { key: 'discountValue', label: 'Giá trị', render: row => row.discountType === 'percent' ? `${row.discountValue}%` : money(row.discountValue) },
-                { key: 'usedCount', label: 'Đã dùng' }, { key: 'endsAt', label: 'Hết hạn', type: 'date' },
-                { key: 'active', label: 'Trạng thái', render: row => (
-                        <span className={`status-badge ${row.active ? 'active' : 'hidden'}`}>
-                        {row.active ? 'Đang bật' : 'Tắt'}
-                        </span>)}], fields: [{ key: 'code', label: 'Mã khuyến mãi', required: true },
-                { key: 'discountType', label: 'Kiểu giảm', kind: 'select', options: [['percent', 'Phần trăm'], ['fixed', 'Số tiền cố định']] },
+                { key: 'minimumOrder', label: 'Đơn tối thiểu', render: row => money(row.minimumOrder) },
+                { key: 'usage', label: 'Lượt sử dụng', render: row => `${row.usedCount || 0} / ${row.usageLimit || '∞'}` },
+                { key: 'startsAt', label: 'Bắt đầu', type: 'date' }, { key: 'endsAt', label: 'Hết hạn', type: 'date' },
+                { key: 'active', label: 'Trạng thái', render: row => { const now = Date.now(); const state = !row.active ? 'inactive' : new Date(row.startsAt).getTime() > now ? 'scheduled' : new Date(row.endsAt).getTime() < now ? 'expired' : row.usageLimit && row.usedCount >= row.usageLimit ? 'exhausted' : 'active'; return <Status value={state} />; }}], fields: [{ key: 'code', label: 'Mã khuyến mãi', required: true },
+                { key: 'discountType', label: 'Kiểu giảm', kind: 'select', default: 'percent', options: [['percent', 'Phần trăm'], ['fixed', 'Số tiền cố định']] },
                 { key: 'discountValue', label: 'Giá trị giảm', type: 'number', required: true }, { key: 'minimumOrder', label: 'Đơn tối thiểu', type: 'number' },
                 { key: 'maximumDiscount', label: 'Giảm tối đa', type: 'number' }, { key: 'startsAt', label: 'Bắt đầu', type: 'datetime-local', required: true },
                 { key: 'endsAt', label: 'Kết thúc', type: 'datetime-local', required: true }, { key: 'usageLimit', label: 'Lượt sử dụng tối đa', type: 'number' },
@@ -87,7 +89,7 @@ function initialDraft(config, row) {
     else if (field.kind === 'spotlightImages') result[field.key] = Array.isArray(value) ? [...value] : [];
     else if (field.kind === 'productTags') result[field.key] = Array.isArray(value) ? value.map(p => p._id || p) : [];
     else if (field.type === 'datetime-local') result[field.key] = dateForInput(value);
-    else result[field.key] = value ?? (field.kind === 'checkbox' ? field.key === 'active' : field.kind === 'select' ? field.options[0][0] : field.key === 'status' ? 'active' : '');
+    else result[field.key] = value ?? field.default ?? (field.kind === 'checkbox' ? field.key === 'active' : field.key === 'status' ? 'active' : '');
   });
   return result;
 }
@@ -355,6 +357,23 @@ function FormModal({ section, config, row, onClose, onSave }) {
     try {
       const body = mapDraft(config, draft);
       for (const field of config.fields) if (field.required && (body[field.key] === undefined || body[field.key] === '' || body[field.key] === null)) throw new Error(`${field.label} là bắt buộc.`);
+      if (section === 'posts') {
+        body.title = body.title.trim();
+        body.excerpt = body.excerpt?.trim() || '';
+        body.content = body.content.trim();
+        if (body.image && !/^https?:\/\//i.test(body.image)) throw new Error('Ảnh bài viết phải là đường dẫn HTTP hoặc HTTPS.');
+      }
+      if (section === 'promotions') {
+        body.code = body.code.trim().toUpperCase();
+        if (!body.code) throw new Error('Hãy nhập mã khuyến mãi.');
+        if (!(body.discountValue > 0) || !Number.isFinite(body.discountValue)) throw new Error('Giá trị giảm phải lớn hơn 0.');
+        if (body.discountType === 'percent' && body.discountValue > 100) throw new Error('Mức giảm theo phần trăm không được vượt quá 100%.');
+        if (body.discountType === 'fixed' && !Number.isInteger(body.discountValue)) throw new Error('Mức giảm cố định phải là số nguyên VND.');
+        if (body.minimumOrder !== undefined && !Number.isInteger(body.minimumOrder)) throw new Error('Đơn tối thiểu phải là số nguyên VND.');
+        if (body.maximumDiscount !== undefined && (!Number.isInteger(body.maximumDiscount) || body.maximumDiscount <= 0)) throw new Error('Mức giảm tối đa phải là số nguyên VND lớn hơn 0.');
+        if (body.usageLimit !== undefined && (!Number.isInteger(body.usageLimit) || body.usageLimit < 1)) throw new Error('Lượt sử dụng tối đa phải là số nguyên từ 1 trở lên.');
+        if (new Date(body.startsAt) >= new Date(body.endsAt)) throw new Error('Thời điểm kết thúc phải sau thời điểm bắt đầu.');
+      }
       if (section === 'products') {
         if (body.variants.length < 1 || body.variants.some(variant => !variant.size || !variant.color || !Number.isInteger(variant.quantity) || variant.quantity < 0)) throw new Error('Mỗi biến thể cần size, màu và tồn kho là số nguyên không âm.');
         if (body.price < 0 || (body.compareAtPrice !== undefined && body.compareAtPrice < body.price)) throw new Error('Giá niêm yết phải lớn hơn hoặc bằng giá bán.');
@@ -466,6 +485,9 @@ export default function CollectionPage({ section }) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState('');
+  const [postType, setPostType] = useState('');
+  const [activeFilter, setActiveFilter] = useState('');
+  const [rowBusy, setRowBusy] = useState('');
   const [categories, setCategories] = useState([]);
   const [modalRow, setModalRow] = useState(undefined);
   const [deleteRow, setDeleteRow] = useState(null);
@@ -479,12 +501,29 @@ export default function CollectionPage({ section }) {
     q: search || undefined,
     ...(section === 'products' ? { category: category || undefined, status: status || undefined } :
         section === 'categories' ? { status: status || undefined } :
-        section === 'posts' ? { category: category || undefined, status: status || undefined } : {})
-  }), [page, search, section, category, status]);
+        section === 'posts' ? { category: category || undefined, status: status || undefined, type: postType || undefined } :
+        section === 'promotions' ? { active: activeFilter || undefined } : {})
+  }), [page, search, section, category, status, postType, activeFilter]);
   const { items, pagination, loading, error, refresh } = useResource(config.path, params);
   useEffect(() => { if (section === 'products') api.get('/admin/categories', { params: { limit: 100 } }).then(response => setCategories(response.data.data.items || [])).catch(() => {}); }, [section]);
   const save = async body => { if (modalRow) await api.patch(`${config.path}/${modalRow._id}`, body); else await api.post(config.path, body); setModalRow(undefined); setNotice('Đã lưu thay đổi.'); refresh(); };
-  const remove = async () => { setBusy(true); try { await api.delete(`${config.path}/${deleteRow._id}`); setDeleteRow(null); setNotice(section === 'products' ? 'Đã ẩn sản phẩm.' : 'Đã xóa bản ghi.'); refresh(); } catch (err) { setNotice(err.message); } finally { setBusy(false); } };
+  const remove = async () => { setBusy(true); try { await api.delete(`${config.path}/${deleteRow._id}`); setDeleteRow(null); setNotice(section === 'products' ? 'Đã ẩn sản phẩm.' : section === 'promotions' && deleteRow.usedCount > 0 ? 'Đã ngừng mã khuyến mãi đã sử dụng để giữ lịch sử đơn hàng.' : 'Đã xóa bản ghi.'); refresh(); } catch (err) { setNotice(err.message); } finally { setBusy(false); } };
+  const togglePublication = async row => {
+    const nextStatus = row.status === 'published' ? 'draft' : 'published';
+    setRowBusy(row._id);
+    try { await api.patch(`${config.path}/${row._id}`, { status: nextStatus }); setNotice(nextStatus === 'published' ? 'Bài viết/thông báo đã được xuất bản.' : 'Đã chuyển bài viết về bản nháp.'); refresh(); }
+    catch (err) { setNotice(err.message); }
+    finally { setRowBusy(''); }
+  };
+  const togglePromotion = async row => {
+    setRowBusy(row._id);
+    try { await api.patch(`${config.path}/${row._id}`, { active: !row.active }); setNotice(row.active ? 'Đã tạm ngừng mã khuyến mãi.' : 'Đã kích hoạt mã khuyến mãi.'); refresh(); }
+    catch (err) { setNotice(err.message); }
+    finally { setRowBusy(''); }
+  };
+  const deletingUsedPromotion = section === 'promotions' && deleteRow?.usedCount > 0;
+  const deleteTitle = section === 'products' ? 'Ẩn sản phẩm?' : deletingUsedPromotion ? 'Ngừng mã đã sử dụng?' : 'Xóa bản ghi?';
+  const deleteMessage = section === 'products' ? `“${deleteRow?.name}” sẽ bị ẩn khỏi cửa hàng.` : section === 'promotions' && deletingUsedPromotion ? `Mã “${deleteRow?.code}” đã được dùng trong đơn hàng. Hệ thống sẽ ngừng mã thay vì xóa để giữ lịch sử giao dịch.` : deleteRow?.productCount > 0 ? `Danh mục “${deleteRow.name}” còn ${deleteRow.productCount} sản phẩm nên không thể xóa. Hãy chuyển sang trạng thái Đã ẩn bằng nút Sửa.` : `Bạn sắp xóa “${deleteRow?.productName || deleteRow?.title || deleteRow?.code || deleteRow?.name}”.`;
   const handleSearch = event => { event.preventDefault(); setPage(1); setSearch(query.trim()); };
   return <div className="page-stack"><div className="page-heading"><div><span className="eyebrow">QUẢN LÝ CỬA HÀNG</span><h1>{title(section)}</h1><p>Quản lý và cập nhật dữ liệu {config.singular} FITZY.</p></div><button className="button primary" onClick={() => setModalRow(null)}><span>＋</span> Thêm {config.singular}</button></div>
     {notice ? <div className="notice-bar">{notice}<button onClick={() => setNotice('')}>×</button></div> : null}
@@ -524,8 +563,12 @@ export default function CollectionPage({ section }) {
               <option value="published">Đã xuất bản</option>
               <option value="draft">Bản nháp</option>
             </select>
+            <select aria-label="Lọc theo loại nội dung" className="select-control" value={postType} onChange={event => { setPage(1); setPostType(event.target.value); }}>
+              <option value="">Bài viết và thông báo</option><option value="article">Bài viết</option><option value="announcement">Thông báo</option>
+            </select>
           </div>
         ) : null}
+        {section === 'promotions' ? <select aria-label="Lọc khuyến mãi theo trạng thái" className="select-control" value={activeFilter} onChange={event => { setPage(1); setActiveFilter(event.target.value); }}><option value="">Mọi trạng thái</option><option value="true">Đang bật</option><option value="false">Đã tắt</option></select> : null}
         <div className="toolbar-meta">{pagination ? `${pagination.total} bản ghi` : 'FITZY'}</div>
       </div>
       <DataTable
@@ -538,9 +581,10 @@ export default function CollectionPage({ section }) {
         renderActions={row => (
           <>
             {section === 'products' ? <button className="table-action" onClick={() => setActivityRow(row)}>Nhật ký</button> : null}
-            {section === 'posts' ? <button className="table-action" onClick={() => setPreviewRow(row)}>Xem trước</button> : null}
+            {section === 'posts' ? <><button className="table-action" onClick={() => setPreviewRow(row)}>Xem trước</button><button className="table-action" disabled={rowBusy === row._id} onClick={() => togglePublication(row)}>{rowBusy === row._id ? 'Đang lưu…' : row.status === 'published' ? 'Ẩn' : 'Xuất bản'}</button></> : null}
+            {section === 'promotions' ? <button className="table-action" disabled={rowBusy === row._id} onClick={() => togglePromotion(row)}>{rowBusy === row._id ? 'Đang lưu…' : row.active ? 'Tắt mã' : 'Bật mã'}</button> : null}
             <button className="table-action" onClick={() => setModalRow(row)}>Sửa</button>
-            <button className="table-action danger-text" onClick={() => setDeleteRow(row)}>Xóa / ẩn</button>
+            <button className="table-action danger-text" onClick={() => setDeleteRow(row)}>{section === 'products' ? 'Ẩn' : section === 'promotions' && row.usedCount > 0 ? 'Ngừng' : 'Xóa'}</button>
           </>
         )}
       />
@@ -557,14 +601,8 @@ export default function CollectionPage({ section }) {
     {modalRow !== undefined ? <FormModal section={section} config={config} row={modalRow || null} onClose={() => setModalRow(undefined)} onSave={save} /> : null}
     {deleteRow ? (
       <ConfirmDialog
-        title={section === 'products' ? 'Ẩn sản phẩm?' : 'Xóa bản ghi?'}
-        message={
-          section === 'products'
-            ? `“${deleteRow.name}” sẽ bị ẩn khỏi cửa hàng.`
-            : deleteRow.productCount > 0
-            ? `Danh mục “${deleteRow.name}” còn ${deleteRow.productCount} sản phẩm nên không thể xóa. Hãy chuyển sang trạng thái Đã ẩn bằng nút Sửa.`
-            : `Bạn sắp xóa “${deleteRow.name || deleteRow.title || deleteRow.code}”. Một số tài nguyên đã sử dụng có thể bị từ chối xóa.`
-        }
+        title={deleteTitle}
+        message={deleteMessage}
         onCancel={() => setDeleteRow(null)}
         onConfirm={remove}
         busy={busy}
